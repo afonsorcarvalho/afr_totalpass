@@ -36,6 +36,7 @@ class TotalPassCollaborator(models.Model):
     # fluxo do portal (controllers/portal_totalpass.py).
     street = fields.Char(string="Logradouro")
     street_number = fields.Char(string="Número")
+    district = fields.Char(string="Bairro")
     postal_code = fields.Char(string="CEP")
     city = fields.Char(string="Cidade")
     state_uf = fields.Selection(
@@ -926,9 +927,15 @@ class TotalPassCollaborator(models.Model):
                 "Template afr_totalpass.mail_template_totalpass_checkout_paid_admin não encontrado."
             )
             return
+        # Destinatário configurável em Ajustes; vazio = mantém o email_to do template.
+        email_to = (
+            self.env["ir.config_parameter"].sudo()
+            .get_param("afr_totalpass.admin_notification_email", "") or ""
+        ).strip()
+        email_values = {"email_to": email_to} if email_to else None
         for rec in self:
             try:
-                template.sudo().send_mail(rec.id, force_send=True)
+                template.sudo().send_mail(rec.id, force_send=True, email_values=email_values)
             except Exception:
                 _logger.exception(
                     "TotalPass: falha ao enviar aviso de checkout pago (collaborator id=%s).",

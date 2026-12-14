@@ -20,6 +20,12 @@
                         <setting string="Timeout HTTP (segundos)">
                             <field name="totalpass_asaas_timeout"/>
                         </setting>
+                        <setting
+                            string="Aviso de pagamento"
+                            help="E-mail que recebe o aviso quando um colaborador paga a inscrição."
+                        >
+                            <field name="totalpass_admin_notification_email" placeholder="financeiro@empresa.com.br"/>
+                        </setting>
                     </block>
                     <block title="Assinaturas (padrão)">
                         <setting string="Valor mensal padrão">

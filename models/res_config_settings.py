@@ -12,7 +12,7 @@ class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
 
     totalpass_default_subscription_value = fields.Float(
-        string="Valor padrão da assinatura",
+        string="TotalPass: Valor padrão da assinatura",
         default=0.0,
     )
     totalpass_default_billing_type = fields.Selection(
@@ -22,7 +22,7 @@ class ResConfigSettings(models.TransientModel):
             ("CREDIT_CARD", "Cartão de crédito"),
             ("PIX", "Pix"),
         ],
-        string="Forma de pagamento padrão",
+        string="TotalPass: Forma de pagamento padrão",
         config_parameter="afr_totalpass.default_billing_type",
         default="PIX",
     )
@@ -36,16 +36,16 @@ class ResConfigSettings(models.TransientModel):
             ("SEMIANNUALLY", "Semestral"),
             ("YEARLY", "Anual"),
         ],
-        string="Periodicidade padrão",
+        string="TotalPass: Periodicidade padrão",
         config_parameter="afr_totalpass.default_cycle",
         default="MONTHLY",
     )
     totalpass_asaas_timeout = fields.Integer(
-        string="Timeout HTTP (s)",
+        string="TotalPass: Timeout HTTP (s)",
         default=30,
     )
     totalpass_notification_package_fee = fields.Float(
-        string="Pacote notif. e-mail + SMS (R$)",
+        string="TotalPass: Pacote notif. e-mail + SMS (R$)",
         default=0.99,
         help="Referência pública Asaas: pacote de notificações por e-mail e SMS cobrado por "
         "cobrança paga (tabela em https://www.asaas.com/precos-e-taxas ). "
@@ -69,31 +69,31 @@ class ResConfigSettings(models.TransientModel):
         ("YEARLY", "Anual"),
     ]
     totalpass_portal_default_subscription_value = fields.Float(
-        string="Valor assinatura (portal)",
+        string="Valor assinatura (portal TotalPass)",
         default=0.0,
         help="Se maior que zero, usado na inscrição pelo site e na ativação por e-mail. "
         "Se zero, usa o 'Valor padrão da assinatura' do bloco Assinaturas (padrão).",
     )
     totalpass_portal_default_billing_type = fields.Selection(
         selection=_portal_billing_selection,
-        string="Forma de pagamento (portal)",
+        string="Forma de pagamento (portal TotalPass)",
         default="",
         help="Vazio = mesmo padrão do bloco 'Assinaturas (padrão)'. Defina aqui para forçar "
         "Pix, Boleto ou Cartão nos colaboradores vindos do formulário público.",
     )
     totalpass_portal_default_cycle = fields.Selection(
         selection=_portal_cycle_selection,
-        string="Periodicidade (portal)",
+        string="Periodicidade (portal TotalPass)",
         default="",
         help="Vazio = mesmo padrão do bloco 'Assinaturas (padrão)'.",
     )
     totalpass_portal_pass_notification_email_sms_fee = fields.Boolean(
-        string="Portal: repassar pacote e-mail/SMS",
+        string="TotalPass: Portal: repassar pacote e-mail/SMS",
         default=True,
         help="Aplicado ao criar/atualizar inscrição pelo site e ao confirmar o link do e-mail.",
     )
     totalpass_portal_pass_credit_card_fee_to_customer = fields.Boolean(
-        string="Portal: repassar taxa do cartão",
+        string="TotalPass: Portal: repassar taxa do cartão",
         default=True,
         help="Aplicado ao criar/atualizar inscrição pelo site e ao confirmar o link do e-mail.",
     )
@@ -104,19 +104,19 @@ class ResConfigSettings(models.TransientModel):
             ("PERCENTAGE", "Percentual sobre a cobrança"),
             ("FIXED", "Valor fixo (R$)"),
         ],
-        string="Tipo de desconto (padrão)",
+        string="Tipo de desconto (padrão TotalPass)",
         default="none",
     )
     totalpass_default_asaas_discount_value = fields.Float(
-        string="Valor do desconto (padrão)",
+        string="Valor do desconto (padrão TotalPass)",
         default=0.0,
     )
     totalpass_default_asaas_discount_due_date_limit_days = fields.Integer(
-        string="Desconto: dias antes do vencimento (padrão)",
+        string="Desconto: dias antes do vencimento (padrão TotalPass)",
         default=0,
     )
     totalpass_default_asaas_interest_monthly_percent = fields.Float(
-        string="Juros ao mês % (padrão)",
+        string="Juros ao mês % (padrão TotalPass)",
         default=0.0,
     )
     totalpass_default_asaas_fine_type = fields.Selection(
@@ -125,11 +125,11 @@ class ResConfigSettings(models.TransientModel):
             ("PERCENTAGE", "Percentual sobre a cobrança"),
             ("FIXED", "Valor fixo (R$)"),
         ],
-        string="Tipo de multa (padrão)",
+        string="Tipo de multa (padrão TotalPass)",
         default="none",
     )
     totalpass_default_asaas_fine_value = fields.Float(
-        string="Valor da multa (padrão)",
+        string="Valor da multa (padrão TotalPass)",
         default=0.0,
     )
     # --- Portal: sobrescreve o bloco acima quando não for "Igual ao padrão". ---
@@ -145,18 +145,24 @@ class ResConfigSettings(models.TransientModel):
         ("PERCENTAGE", "Percentual sobre a cobrança"),
         ("FIXED", "Valor fixo (R$)"),
     ]
+    totalpass_admin_notification_email = fields.Char(
+        string="E-mail para aviso de pagamento",
+        config_parameter="afr_totalpass.admin_notification_email",
+        help="Recebe o aviso quando um colaborador paga o checkout da inscrição. "
+        "Vazio: usa o destinatário do modelo de e-mail.",
+    )
     totalpass_portal_asaas_discount_type = fields.Selection(
         selection=_inherit_discount_selection,
-        string="Tipo de desconto (portal)",
+        string="Tipo de desconto (portal TotalPass)",
         default="inherit",
     )
     totalpass_portal_asaas_discount_value = fields.Float(
-        string="Valor do desconto (portal)",
+        string="Valor do desconto (portal TotalPass)",
         default=0.0,
         help="Usado quando o tipo no portal não for 'Igual ao padrão'. Se zero e tipo explícito, pode falhar validação — informe conforme o tipo.",
     )
     totalpass_portal_asaas_discount_due_date_limit_days = fields.Integer(
-        string="Desconto: dias antes do venc. (portal)",
+        string="Desconto: dias antes do venc. (portal TotalPass)",
         default=0,
     )
     totalpass_portal_asaas_interest_mode = fields.Selection(
@@ -164,21 +170,21 @@ class ResConfigSettings(models.TransientModel):
             ("inherit", "Igual ao padrão (Assinaturas)"),
             ("custom", "Definir juros ao mês abaixo"),
         ],
-        string="Juros ao mês (portal)",
+        string="Juros ao mês (portal TotalPass)",
         default="inherit",
     )
     totalpass_portal_asaas_interest_monthly_percent = fields.Float(
-        string="Juros ao mês % (portal)",
+        string="Juros ao mês % (portal TotalPass)",
         default=0.0,
         help="Somente quando 'Definir juros ao mês abaixo' está selecionado.",
     )
     totalpass_portal_asaas_fine_type = fields.Selection(
         selection=_inherit_fine_selection,
-        string="Tipo de multa (portal)",
+        string="Tipo de multa (portal TotalPass)",
         default="inherit",
     )
     totalpass_portal_asaas_fine_value = fields.Float(
-        string="Valor da multa (portal)",
+        string="Valor da multa (portal TotalPass)",
         default=0.0,
     )
 

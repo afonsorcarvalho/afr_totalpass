@@ -263,8 +263,9 @@ class AfrTotalPassAsaasApi(models.AbstractModel):
             payload["addressNumber"] = collaborator.street_number.strip()
         if cep_digits:
             payload["postalCode"] = cep_digits
-        if collaborator.state_uf:
-            payload["province"] = collaborator.state_uf
+        # No Asaas `province` é o BAIRRO (cidade/UF vêm do CEP).
+        if collaborator.district:
+            payload["province"] = collaborator.district.strip()
         if collaborator.city:
             payload["city"] = collaborator.city.strip()
         payload.update(group_extra)
@@ -463,12 +464,15 @@ class AfrTotalPassAsaasApi(models.AbstractModel):
 
     @api.model
     def _checkout_callback_urls(self):
+        # O Asaas recusa callbacks que não sejam um domínio público (ex.: localhost).
+        # `afr_totalpass.public_base_url` permite apontar para o endereço público sem
+        # mexer em web.base.url (que o Odoo reescreve no login do admin).
+        icp = self.env["ir.config_parameter"].sudo()
         base = (
-            self.env["ir.config_parameter"]
-            .sudo()
-            .get_param("web.base.url", "")
+            icp.get_param("afr_totalpass.public_base_url", "")
+            or icp.get_param("web.base.url", "")
             or ""
-        ).rstrip("/")
+        ).strip().rstrip("/")
         if not base:
             raise UserError(
                 _("Configure web.base.url nas configurações antes de criar checkout no Asaas.")
@@ -505,8 +509,10 @@ class AfrTotalPassAsaasApi(models.AbstractModel):
             "address": (collaborator.street or "").strip(),
             "addressNumber": (collaborator.street_number or "").strip(),
             "postalCode": cep_digits,
-            "province": collaborator.state_uf,
         }
+        # No Asaas `province` é o BAIRRO (cidade/UF vêm do CEP).
+        if collaborator.district:
+            data["province"] = collaborator.district.strip()
         if collaborator.city:
             data["city"] = collaborator.city.strip()
         if phone_digits:
@@ -556,6 +562,9 @@ class AfrTotalPassAsaasApi(models.AbstractModel):
         payload = {
             "description": _("[Assinatura recorrente TotalPass] %s") % (collaborator.name or ""),
             "notifyCustomer": True,
+            # O Checkout ignora externalReference no bloco subscription; sem isto
+            # subscription_find_by_external_reference nunca encontra a assinatura.
+            "externalReference": collaborator._asaas_subscription_external_reference(),
         }
         payload.update(collaborator._asaas_subscription_discount_interest_fine_payload())
         return self.subscription_update(subscription_id, payload)
@@ -604,12 +613,6 @@ class AfrTotalPassAsaasApi(models.AbstractModel):
         else:
             payload["customerData"] = self._checkout_customer_data_payload(collaborator)
         return self._request("POST", "/v3/checkouts", json_body=payload)
-
-    @api.model
-    def checkout_get(self, checkout_id):
-        if not checkout_id:
-            return {}
-        return self._request("GET", f"/v3/checkouts/{checkout_id}")
 
     @api.model
     def checkout_extract_url(self, checkout_response):

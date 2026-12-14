@@ -4,6 +4,8 @@
 import logging
 import re
 
+import requests
+
 from odoo import _, fields, http
 from odoo.exceptions import UserError, ValidationError
 from odoo.http import request
@@ -47,6 +49,25 @@ def _format_br_phone_display(digits):
     if len(digits) == 10:
         return f"({digits[:2]}) {digits[2:6]}-{digits[6:10]}"
     return digits
+
+
+def _viacep_says_missing(cep_digits):
+    """True só quando o ViaCEP afirma que o CEP não existe.
+
+    Falha aberta: rede lenta/fora do ar não bloqueia a inscrição. Timeout em tupla
+    (conexão, leitura) — um escalar deixa o handshake TCP pendurado por muito mais tempo.
+    """
+    try:
+        resp = requests.get(
+            f"https://viacep.com.br/ws/{cep_digits}/json/", timeout=(3, 4)
+        )
+        if resp.status_code != 200:
+            return False
+        data = resp.json()
+    except (requests.RequestException, ValueError):
+        _logger.info("TotalPass: ViaCEP indisponível; CEP %s… aceito sem checagem.", cep_digits[:5])
+        return False
+    return isinstance(data, dict) and bool(data.get("erro"))
 
 
 class AfrTotalPassPortal(http.Controller):
@@ -137,6 +158,7 @@ class AfrTotalPassPortal(http.Controller):
         street_number = (post.get("street_number") or "").strip()
         postal_code = (post.get("postal_code") or "").strip()
         city = (post.get("city") or "").strip()
+        district = (post.get("district") or "").strip()
         state_uf = (post.get("state_uf") or "").strip().upper()
         if len(name) < 2:
             raise ValidationError(_("Informe o nome completo."))
@@ -166,6 +188,12 @@ class AfrTotalPassPortal(http.Controller):
         cep_digits = re.sub(r"\D", "", postal_code)
         if len(cep_digits) != 8:
             raise ValidationError(_("O CEP deve ter 8 dígitos."))
+        if _viacep_says_missing(cep_digits):
+            raise ValidationError(
+                _("CEP não encontrado. Confira o número: o pagamento usa o CEP para localizar o endereço.")
+            )
+        if not district:
+            raise ValidationError(_("Informe o bairro."))
         if not city:
             raise ValidationError(_("Informe a cidade."))
         if state_uf not in self._VALID_BR_UFS:
@@ -178,6 +206,7 @@ class AfrTotalPassPortal(http.Controller):
             "cpf_cnpj": cpf_digits,
             "street": street,
             "street_number": street_number,
+            "district": district,
             "postal_code": cep_digits,
             "city": city,
             "state_uf": state_uf,
@@ -225,6 +254,7 @@ class AfrTotalPassPortal(http.Controller):
             "cpf_cnpj": post.get("cpf_cnpj") or "",
             "street": post.get("street") or "",
             "street_number": post.get("street_number") or "",
+            "district": post.get("district") or "",
             "postal_code": post.get("postal_code") or "",
             "city": post.get("city") or "",
             "state_uf": (post.get("state_uf") or "").upper(),
@@ -259,6 +289,7 @@ class AfrTotalPassPortal(http.Controller):
                             "cpf_cnpj": payload["cpf_cnpj"],
                             "street": payload["street"],
                             "street_number": payload["street_number"],
+                            "district": payload["district"],
                             "postal_code": payload["postal_code"],
                             "city": payload["city"],
                             "state_uf": payload["state_uf"],
@@ -285,6 +316,7 @@ class AfrTotalPassPortal(http.Controller):
                         "cpf_cnpj": payload["cpf_cnpj"],
                         "street": payload["street"],
                         "street_number": payload["street_number"],
+                        "district": payload["district"],
                         "postal_code": payload["postal_code"],
                         "city": payload["city"],
                         "state_uf": payload["state_uf"],

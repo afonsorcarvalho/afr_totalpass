@@ -91,6 +91,7 @@
         var cityInput = document.getElementById("tp_city");
         var ufInput = document.getElementById("tp_state_uf");
         var numberInput = document.getElementById("tp_street_number");
+        var districtInput = document.getElementById("tp_district");
         var cepField = cepInput.closest(".tp-field");
         var feedback = cepField ? cepField.querySelector(".tp-field__feedback") : null;
         var defaultMsg = feedback ? feedback.textContent : "";
@@ -128,6 +129,7 @@
                 onFound: function (data) {
                     fillAlways(streetInput, data.logradouro || "");
                     fillAlways(cityInput, data.localidade || "");
+                    fillIfEmpty(districtInput, data.bairro || "");
                     if (ufInput && data.uf) {
                         ufInput.value = data.uf;
                     }
@@ -382,6 +384,10 @@
             color = "var(--tp-primary)";
         }
         form.style.setProperty("--tp-progress-color", color);
+        var totalEl = form.querySelector(".tp-progress__total");
+        if (totalEl) {
+            totalEl.textContent = String(total);
+        }
         var counter = form.querySelector(".tp-progress__count");
         if (counter) {
             counter.textContent = String(validCount);
